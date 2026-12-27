@@ -46,6 +46,8 @@ input{flex:1;min-width:0;min-height:48px}
 .tira small{display:block;color:var(--fraco);font-weight:400}
 #fila{display:flex;gap:12px;overflow-x:auto;min-height:118px}
 #fila:empty::before{content:"A fila está vazia. Toque em uma música para adicionar.";color:var(--fraco);align-self:center}
+#parecidas .tira{display:block;width:140px;flex:none;padding:0;font-size:12px;white-space:normal;border-radius:8px}
+#parecidas img{width:100%;margin-bottom:6px}
 #fila .tira{display:block;width:140px;flex:none;padding:0;font-size:12px}
 #fila img{width:100%;margin-bottom:6px}
 #chave{background:none;color:var(--fraco);border:0;font-size:12px}
@@ -53,13 +55,32 @@ body.show{grid-template-columns:1fr}
 body.show aside,body.show header h1,body.show #fila,body.show main h2{display:none}
 body.show header{justify-content:flex-end}
 @media (orientation:portrait){body{grid-template-columns:1fr;height:auto;min-height:100dvh}main{padding:20px}aside{border-left:0}#palco{flex:none;aspect-ratio:16/9}body.show{height:100dvh}body.show #palco{flex:1;aspect-ratio:auto}}
+#luzes,#barras{display:none}
+body.show{--h:260;display:flex;justify-content:center;height:100dvh;min-height:0;overflow:hidden}
+body.show main{flex:1;justify-content:center;align-items:center;gap:22px;padding:20px}
+body.show header{position:absolute;top:16px;right:16px}
+body.show #palco{flex:none;width:min(62vw,900px,85vh);aspect-ratio:16/9;min-height:200px;box-shadow:0 0 70px hsl(var(--h) 90% 60%/.55)}
+body.show .barra{width:min(80vw,900px)}
+body.show #luzes{display:block;position:fixed;inset:0;z-index:-1;overflow:hidden}
+#luzes i{position:absolute;top:-20vh;left:calc(var(--n)*25% - 5%);width:22vw;height:130vh;transform-origin:top;background:linear-gradient(hsl(calc(var(--h) + var(--n)*55) 95% 60%/.7),transparent 85%);filter:blur(30px);animation:feixe calc(3s + var(--n)*.7s) ease-in-out infinite alternate}
+body.show #barras{display:flex;align-items:flex-end;gap:5px;height:12vh;width:min(62vw,900px)}
+#barras i{flex:1;height:100%;border-radius:4px;transform-origin:bottom;transform:scaleY(.08);background:linear-gradient(hsl(var(--h) 95% 70%),hsl(calc(var(--h) + 90) 90% 55%))}
+body.toca #barras i{animation:pulo var(--t) ease-in-out infinite alternate}
+#luzes i{animation-play-state:paused}
+body.toca #luzes i{animation-play-state:running}
+@keyframes feixe{from{transform:rotate(-24deg);opacity:.45}to{transform:rotate(24deg);opacity:1}}
+@keyframes pulo{from{transform:scaleY(.1)}to{transform:scaleY(var(--a))}}
+@media (orientation:portrait){body.show #palco{width:88vw;flex:none;aspect-ratio:16/9}body.show #barras{width:88vw}}
+@media (prefers-reduced-motion:reduce){#luzes i,#barras i{animation:none!important}}
 </style>
 </head>
 <body>
 <div id="capa"></div>
+<div id="luzes"></div>
 <main>
   <header><h1>Jukebox</h1><button id="modo">Modo show</button></header>
   <div id="palco"><div id="player"></div></div>
+  <div id="barras" aria-hidden="true"></div>
   <div class="barra">
     <div id="tocando">Escolha a primeira música</div>
     <button id="pausa" class="redondo" aria-label="Tocar ou pausar"><svg viewBox="0 0 24 24"><path d="M3 5l10 7-10 7zM15 5h2.5v14H15zM19.5 5H22v14h-2.5z"/></svg></button>
@@ -75,6 +96,8 @@ body.show header{justify-content:flex-end}
   <div id="fio" class="linha"></div>
   <div id="aviso" role="status"></div>
   <div id="lista"></div>
+  <h2>Parecidas: tocam quando a fila acabar</h2>
+  <div id="parecidas" class="linha"></div>
   <button id="chave">Configurar chave do YouTube</button>
 </aside>
 <script>
@@ -94,11 +117,16 @@ function desenharFila(){
   fila.forEach((m,i)=>tira(m,()=>{fila.splice(i,1);desenharFila();$('aviso').textContent='Removida da fila'},$('fila')));
   gravar('fila',fila);
 }
-function proxima(){
+async function proxima(){
   if(!pronto)return;
-  atual=fila.shift()||null;desenharFila();
-  if(atual){player.loadVideoById(atual.id);$('capa').style.backgroundImage='url(https://i.ytimg.com/vi/'+atual.id+'/hqdefault.jpg)';$('tocando').textContent=atual.titulo}
-  else{player.stopVideo();$('tocando').textContent='A fila acabou. Escolha mais uma'}
+  atual=fila.shift()||parecidas.shift()||null;
+  if(!atual&&ultima){await recomendar(ultima);if(atual)return;atual=fila.shift()||parecidas.shift()||null}
+  desenharFila();desenharParecidas();
+  if(!atual){player.stopVideo();$('tocando').textContent='Escolha mais uma música';return}
+  tocadas.push(atual.id);if(tocadas.length>50)tocadas.shift();
+  player.loadVideoById(atual.id);$('tocando').textContent=atual.titulo;
+  $('capa').style.backgroundImage='url(https://i.ytimg.com/vi/'+atual.id+'/hqdefault.jpg)';
+  document.body.style.setProperty('--h',[...atual.id].reduce((t,c)=>t+c.charCodeAt(0),0)*37%360);
 }
 function adicionar(m){
   fila.push(m);desenharFila();$('aviso').textContent='Na fila: '+m.titulo;
@@ -120,24 +148,43 @@ async function emAlta(){
     $('aviso').textContent='Em alta agora. Toque para colocar na fila';
   }catch{$('aviso').textContent='Não deu para carregar as músicas em alta. Confira a chave e a internet.'}
 }
+async function procurar(termo){
+  const cache=ler('cache',{});
+  if(cache[termo])return cache[termo];
+  const p=new URLSearchParams({part:'snippet',type:'video',videoEmbeddable:'true',videoSyndicated:'true',safeSearch:'moderate',maxResults:12,q:termo,key:ler('chave','')});
+  const r=await fetch('https://www.googleapis.com/youtube/v3/search?'+p),d=await r.json();
+  if(!r.ok)throw Error(d.error?.message);
+  const txt=x=>new DOMParser().parseFromString(x,'text/html').body.textContent;
+  const itens=d.items.map(v=>({id:v.id.videoId,titulo:txt(v.snippet.title),canal:txt(v.snippet.channelTitle)}));
+  cache[termo]=itens;
+  gravar('cache',Object.fromEntries(Object.entries(cache).slice(-60)));
+  return itens;
+}
 async function buscar(termo){
-  const chave=ler('chave','');
-  if(!chave){$('aviso').textContent='Configure a chave do YouTube para buscar.';return}
+  if(!ler('chave','')){$('aviso').textContent='Configure a chave do YouTube para buscar.';return}
   $('aviso').textContent='Buscando…';$('lista').replaceChildren();
-  const cache=ler('cache',{});let itens=cache[termo];
-  if(!itens){
-    const p=new URLSearchParams({part:'snippet',type:'video',videoEmbeddable:'true',videoSyndicated:'true',safeSearch:'moderate',maxResults:12,q:termo,key:chave});
-    try{
-      const r=await fetch('https://www.googleapis.com/youtube/v3/search?'+p),d=await r.json();
-      if(!r.ok)throw Error(d.error?.message);
-      const txt=s=>new DOMParser().parseFromString(s,'text/html').body.textContent;
-      itens=d.items.map(v=>({id:v.id.videoId,titulo:txt(v.snippet.title),canal:txt(v.snippet.channelTitle)}));
-      cache[termo]=itens;
-      gravar('cache',Object.fromEntries(Object.entries(cache).slice(-40)));
-    }catch(e){$('aviso').textContent='A busca falhou. Confira a chave, a internet ou o limite diário. '+(e.message||'');return}
-  }
-  $('aviso').textContent=itens.length?'Toque para colocar na fila':'Nada encontrado. Tente outro nome.';
-  mostrar(itens);
+  try{
+    const itens=await procurar(termo);
+    $('aviso').textContent=itens.length?'Toque para colocar na fila':'Nada encontrado. Tente outro nome.';
+    mostrar(itens);
+  }catch(e){$('aviso').textContent='A busca falhou. Confira a chave, a internet ou o limite diário.'}
+}
+let parecidas=[],ultima=null,pedido=0;
+const tocadas=[];
+function desenharParecidas(){
+  $('parecidas').replaceChildren();
+  parecidas.forEach((m,i)=>tira(m,()=>{parecidas.splice(i,1);desenharParecidas();adicionar(m)},$('parecidas')));
+}
+async function recomendar(base){
+  if(!base||!ler('chave',''))return;
+  const n=++pedido,partes=base.titulo.split(/\s[-–|]\s/);
+  const artista=partes.length>1?partes[0]:(base.canal||base.titulo).replace(/ - Topic$|VEVO$|Oficial$/i,'');
+  try{
+    const itens=await procurar(artista.trim()+' músicas');
+    if(n!==pedido)return;
+    parecidas=itens.filter(m=>!tocadas.includes(m.id)&&!fila.some(f=>f.id===m.id)).sort(()=>Math.random()-.5);
+    desenharParecidas();
+  }catch{$('aviso').textContent='Não deu para buscar parecidas agora.'}
 }
 
 const climas={'Churrasco':'pagode e samba ao vivo','Sofrência':'sertanejo sofrência sucessos','Anos 80':'anos 80 sucessos clipe oficial','Pra cantar junto':'karaoke sucessos brasileiros','Fim de noite':'mpb acústico calmo'};
@@ -172,12 +219,16 @@ $('chave').onclick=()=>{
 };
 
 emAlta();
+for(let n=0;n<4;n++){const f=document.createElement('i');f.style.setProperty('--n',n);$('luzes').append(f)}
+for(let n=0;n<28;n++){const f=document.createElement('i');f.style.setProperty('--t',(.28+Math.random()*.4)+'s');f.style.setProperty('--a',.35+Math.random()*.65);$('barras').append(f)}
 window.onYouTubeIframeAPIReady=()=>{
   player=new YT.Player('player',{width:'100%',height:'100%',playerVars:{playsinline:1,rel:0},events:{
     onReady:()=>{pronto=true;desenharFila()},
     onStateChange:e=>{
+      document.body.classList.toggle('toca',e.data===1);
       if(e.data===0)proxima();
-      if(e.data===1&&atual){const d=player.getVideoData();if(d.title){atual.titulo=d.title;atual.canal=d.author;$('tocando').textContent=d.title}}
+      if(e.data===1&&atual){const d=player.getVideoData();if(d.title){atual.titulo=d.title;atual.canal=d.author;$('tocando').textContent=d.title}
+        if(ultima?.id!==atual.id){ultima=atual;recomendar(atual)}}
     },
     onError:()=>{$('aviso').textContent='Esse vídeo não pode tocar aqui. Pulando.';proxima()}
   }});
