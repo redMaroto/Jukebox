@@ -102,6 +102,8 @@ body.toca #luzes i{animation-play-state:running}
 </aside>
 <script>
 const $=id=>document.getElementById(id);
+let cfg={};
+const chaveAtual=()=>cfg.chave||ler('chave','');
 const ler=(k,p)=>{try{return JSON.parse(localStorage.getItem(k))??p}catch{return p}};
 const gravar=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 let fila=ler('fila',[]),atual=null,player,pronto=false;
@@ -119,8 +121,8 @@ function desenharFila(){
 }
 async function proxima(){
   if(!pronto)return;
-  atual=fila.shift()||parecidas.shift()||null;
-  if(!atual&&ultima){await recomendar(ultima);if(atual)return;atual=fila.shift()||parecidas.shift()||null}
+  atual=fila.shift()||(cfg.auto!==false&&parecidas.shift())||null;
+  if(!atual&&ultima&&cfg.auto!==false){await recomendar(ultima);if(atual)return;atual=fila.shift()||parecidas.shift()||null}
   desenharFila();desenharParecidas();
   if(!atual){player.stopVideo();$('tocando').textContent='Escolha mais uma música';return}
   tocadas.push(atual.id);if(tocadas.length>50)tocadas.shift();
@@ -137,7 +139,7 @@ function mostrar(itens){
   itens.forEach((m,i)=>tira(m,()=>adicionar(m),$('lista')));
 }
 async function emAlta(){
-  const chave=ler('chave','');
+  const chave=chaveAtual();
   if(!chave){$('aviso').textContent='Toque em "Configurar chave do YouTube" para as músicas aparecerem.';return}
   const p=new URLSearchParams({part:'snippet,status',chart:'mostPopular',videoCategoryId:10,regionCode:'BR',maxResults:12,key:chave});
   try{
@@ -151,7 +153,7 @@ async function emAlta(){
 async function procurar(termo){
   const cache=ler('cache',{});
   if(cache[termo])return cache[termo];
-  const p=new URLSearchParams({part:'snippet',type:'video',videoEmbeddable:'true',videoSyndicated:'true',safeSearch:'moderate',maxResults:12,q:termo,key:ler('chave','')});
+  const p=new URLSearchParams({part:'snippet',type:'video',videoEmbeddable:'true',videoSyndicated:'true',safeSearch:'moderate',maxResults:12,q:termo,key:chaveAtual()});
   const r=await fetch('https://www.googleapis.com/youtube/v3/search?'+p),d=await r.json();
   if(!r.ok)throw Error(d.error?.message);
   const txt=x=>new DOMParser().parseFromString(x,'text/html').body.textContent;
@@ -161,7 +163,7 @@ async function procurar(termo){
   return itens;
 }
 async function buscar(termo){
-  if(!ler('chave','')){$('aviso').textContent='Configure a chave do YouTube para buscar.';return}
+  if(!chaveAtual()){$('aviso').textContent='Configure a chave do YouTube para buscar.';return}
   $('aviso').textContent='Buscando…';$('lista').replaceChildren();
   try{
     const itens=await procurar(termo);
@@ -176,7 +178,7 @@ function desenharParecidas(){
   parecidas.forEach((m,i)=>tira(m,()=>{parecidas.splice(i,1);desenharParecidas();adicionar(m)},$('parecidas')));
 }
 async function recomendar(base){
-  if(!base||!ler('chave',''))return;
+  if(!base||!chaveAtual())return;
   const n=++pedido,partes=base.titulo.split(/\s[-–|]\s/);
   const artista=partes.length>1?partes[0]:(base.canal||base.titulo).replace(/ - Topic$|VEVO$|Oficial$/i,'');
   try{
@@ -188,9 +190,10 @@ async function recomendar(base){
 }
 
 const climas={'Churrasco':'pagode e samba ao vivo','Sofrência':'sertanejo sofrência sucessos','Anos 80':'anos 80 sucessos clipe oficial','Pra cantar junto':'karaoke sucessos brasileiros','Fim de noite':'mpb acústico calmo'};
-Object.entries(climas).forEach(([n,t])=>botao(n,()=>buscar(t),$('climas')));
-botao('Me surpreenda',()=>{const s=['city pop japonês','samba rock anos 70','forró pé de serra','cumbia clássica','soul brasileiro anos 70','rock nacional lado b'];buscar(s[Math.random()*s.length|0])},$('climas'));
-
+function desenharClimas(lista){
+  $('climas').replaceChildren();
+  Object.entries(lista).forEach(([n,t])=>botao(n,()=>buscar(t),$('climas')));
+}
 Object.entries({'Ao vivo':'ao vivo','Acústico':'acústico','Lado B':'lado b músicas menos conhecidas','Covers':'cover','Mesma época':'sucessos da mesma época'}).forEach(([n,extra])=>botao(n,()=>{
   if(!atual){$('aviso').textContent='Toque uma música primeiro';return}
   const partes=atual.titulo.split(' - ');
@@ -218,7 +221,14 @@ $('chave').onclick=()=>{
   i.onchange=()=>{gravar('chave',i.value.trim());i.remove();$('aviso').textContent='Chave salva neste tablet';$('lista').replaceChildren();emAlta()};
 };
 
-emAlta();
+(async()=>{
+  try{const r=await fetch('config.json',{cache:'no-store'});if(r.ok)cfg=await r.json()}catch{}
+  if(cfg.nome){document.title=cfg.nome;document.querySelector('h1').textContent=cfg.nome}
+  if(cfg.cor)document.documentElement.style.setProperty('--cor',cfg.cor);
+  if(cfg.chave)$('chave').hidden=true;
+  desenharClimas(cfg.climas&&Object.keys(cfg.climas).length?cfg.climas:climas);
+  emAlta();
+})();
 for(let n=0;n<4;n++){const f=document.createElement('i');f.style.setProperty('--n',n);$('luzes').append(f)}
 for(let n=0;n<28;n++){const f=document.createElement('i');f.style.setProperty('--t',(.28+Math.random()*.4)+'s');f.style.setProperty('--a',.35+Math.random()*.65);$('barras').append(f)}
 window.onYouTubeIframeAPIReady=()=>{

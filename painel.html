@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Painel da Jukebox</title>
+<style>
+body{background:#0b0c10;color:#f5f5f7;font:15px/1.5 system-ui,sans-serif;max-width:560px;margin:auto;padding:24px}
+label{display:block;margin:18px 0 6px;color:#a1a3ad;font-weight:600}
+input,textarea,button{box-sizing:border-box;width:100%;font:inherit;color:inherit;background:#ffffff0d;border:1px solid #ffffff22;border-radius:12px;padding:12px}
+input[type=checkbox]{width:auto;margin-right:8px}input[type=color]{height:48px;padding:4px}
+button{margin-top:24px;background:#e8c27a;color:#17120a;border:0;font-weight:700}
+</style></head><body>
+<h1>Painel da Jukebox</h1>
+<label for="nome">Nome da jukebox</label><input id="nome" value="Jukebox">
+<label for="cor">Cor de destaque</label><input id="cor" type="color" value="#e8c27a">
+<label for="chave">Chave do YouTube (restrita ao seu site)</label><input id="chave" autocomplete="off">
+<label for="climas">Botões de clima, um por linha: Nome = o que buscar</label>
+<textarea id="climas" rows="6">Churrasco = pagode e samba ao vivo
+Sofrência = sertanejo sofrência sucessos
+Anos 80 = anos 80 sucessos clipe oficial
+Fim de noite = mpb acústico calmo</textarea>
+<label><input id="auto" type="checkbox" checked>Tocar parecidas quando a fila acabar</label>
+<label for="token">Token do GitHub (fica só neste aparelho)</label><input id="token" type="password" autocomplete="off">
+<button id="salvar">Salvar para todos os aparelhos</button>
+<p id="aviso" role="status"></p>
+<script>
+const $=id=>document.getElementById(id);
+const url='https://api.github.com/repos/redMaroto/Jukebox/contents/config.json';
+try{$('token').value=localStorage.getItem('token')||''}catch{}
+fetch('config.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(c=>{
+  if(!c)return;
+  for(const k of ['nome','cor','chave'])if(c[k])$(k).value=c[k];
+  $('auto').checked=c.auto!==false;
+  if(c.climas)$('climas').value=Object.entries(c.climas).map(([n,t])=>n+' = '+t).join('\n');
+}).catch(()=>{});
+$('salvar').onclick=async()=>{
+  const token=$('token').value.trim();
+  if(!token){$('aviso').textContent='Cole o token do GitHub para salvar.';return}
+  const climas={};
+  $('climas').value.split('\n').forEach(l=>{const [n,...t]=l.split('=');if(n.trim()&&t.join('=').trim())climas[n.trim()]=t.join('=').trim()});
+  const dados={nome:$('nome').value.trim(),cor:$('cor').value,chave:$('chave').value.trim(),auto:$('auto').checked,climas};
+  const h={Authorization:'Bearer '+token,Accept:'application/vnd.github+json'};
+  $('aviso').textContent='Salvando…';
+  try{
+    const atual=await fetch(url,{headers:h,cache:'no-store'});
+    if(!atual.ok&&atual.status!==404)throw Error(atual.status);
+    const sha=atual.ok?(await atual.json()).sha:undefined;
+    const content=btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(dados,null,1))));
+    const r=await fetch(url,{method:'PUT',headers:h,body:JSON.stringify({message:'Atualiza configurações',content,sha})});
+    if(!r.ok)throw Error(r.status);
+    try{localStorage.setItem('token',token)}catch{}
+    $('aviso').textContent='Salvo. Em alguns minutos os aparelhos recebem ao recarregar.';
+  }catch(e){$('aviso').textContent='Não salvou (erro '+e.message+'). Confira o token e a permissão Contents.'}
+};
+</script></body></html>
