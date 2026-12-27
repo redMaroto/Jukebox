@@ -1,0 +1,12 @@
+{
+ "nome": "Jukebox",
+ "cor": "#ff0000",
+ "chave": "AIzaSyDST0aJs5zhO_4OgWGJ2Jfi9bWU_NU5jH4",
+ "auto": true,
+ "climas": {
+  "Churrasco": "pagode e samba ao vivo",
+  "Sofrência": "sertanejo sofrência sucessos",
+  "Anos 80": "anos 80 sucessos clipe oficial",
+  "Fim de noite": "mpb acústico calmo"
+ }
+}
