@@ -72,25 +72,79 @@ body.toca #luzes i{animation-play-state:running}
 @keyframes pulo{from{transform:scaleY(.1)}to{transform:scaleY(var(--a))}}
 @media (orientation:portrait){body.show #palco{width:88vw;flex:none;aspect-ratio:16/9}body.show #barras{width:88vw}}
 @media (prefers-reduced-motion:reduce){#luzes i,#barras i{animation:none!important}}
+/* Landscape console: fallback dimensions also support older tablet browsers. */
+:root{--fundo:#111819;--linha:#d8b47a26;--vidro:#ffffff08;--texto:#f5eedf;--fraco:#b4b5ad;--cor:#e8bd76}
+html{height:100%;background:#111819}
+body{height:100vh;height:100dvh;overflow:hidden;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:0;background:radial-gradient(ellipse at 15% 0%,#34504b55,transparent 60%),#111819;font-family:Manrope,Arial,sans-serif}
+#capa{opacity:.08;filter:blur(45px)}
+main{padding:22px 26px;gap:14px;overflow:hidden;border:1px solid var(--linha);margin:12px 0 12px 12px;border-radius:22px 0 0 22px;background:linear-gradient(140deg,#1b2929d9,#101718ed)}
+aside{padding:22px;gap:14px;margin:12px 12px 12px 0;border:1px solid var(--linha);border-left:0;border-radius:0 22px 22px 0;background:#101819ef;overflow-y:auto}
+header{min-height:42px;flex:none}
+.marca{display:flex;align-items:center;gap:12px}.disco{display:block;width:40px;height:40px;flex:none;border-radius:50%;background:radial-gradient(circle,#172221 0 7%,#e8bd76 8% 25%,#192322 26% 36%,#50605a 37% 38%,#192322 39% 53%,#50605a 54% 55%,#192322 56%);box-shadow:0 0 0 1px #e8bd7655}
+.marca small{display:block;font-size:9px;color:var(--cor);letter-spacing:.22em;text-transform:uppercase;margin-bottom:2px}h1{font-size:21px;font-weight:800;line-height:1.15}.etiqueta{display:flex;align-items:center;justify-content:space-between;flex:none;color:var(--cor);font-size:10px;letter-spacing:.16em;text-transform:uppercase;font-weight:800}.etiqueta span{color:var(--fraco);letter-spacing:.03em;font-weight:600}
+#modo{border-radius:22px;font-size:11px;min-height:38px;padding:0 13px;border-color:#e8bd7644;color:var(--cor);background:#e8bd7609}
+#palco{flex:1;min-height:150px;border-radius:12px;border:1px solid #e8bd7644;box-shadow:0 15px 35px #0005;position:relative;background:radial-gradient(ellipse,#263a36,#080d0d)}
+#player{width:100%;height:100%}.vazio{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;pointer-events:none;text-align:center;gap:10px;color:#d8cdb9}.vazio .disco{width:74px;height:74px;opacity:.65}.vazio strong{font:400 25px Georgia,serif}.vazio small{font-size:11px;color:var(--fraco)}#palco:has(iframe) .vazio{display:none}
+.barra{gap:10px;min-height:62px;flex:none}.faixa{min-width:0;flex:1}.faixa small{display:block;color:var(--cor);font-size:9px;letter-spacing:.16em;margin-bottom:5px;text-transform:uppercase}#tocando{font-size:16px;line-height:1.4}.redondo{width:48px;height:48px;background:#ffffff07;border-color:#ffffff20}#pausa{background:var(--cor);color:#1a211e;border:0}.redondo svg{width:20px;height:20px}
+h2{font-size:10px;text-transform:uppercase;letter-spacing:.13em;font-weight:800;color:var(--fraco);flex:none}
+#fila{flex:none;min-height:90px;height:90px;gap:10px;padding-bottom:3px}#fila:empty{height:72px;min-height:72px;border:1px dashed #d8b47a33;border-radius:10px;padding:13px}#fila:empty::before{font-size:12px;line-height:1.6;content:'Sua seleção aparece aqui. Busque uma música para começar.'}
+#fila .tira{display:flex;align-items:center;flex-direction:row;width:210px;padding:10px;border:1px solid var(--linha);background:#ffffff04;border-radius:10px;font-size:11px;gap:10px}#fila img{width:66px;height:54px;margin:0;object-fit:cover}#fila .tira small{font-size:9px;margin-top:4px}#fila .tira span{-webkit-line-clamp:3}
+.biblioteca{display:flex;justify-content:space-between;align-items:center;flex:none}.biblioteca strong{font:400 24px Georgia,serif;color:var(--texto)}.biblioteca span{font-size:10px;color:var(--cor);border:1px solid var(--linha);border-radius:20px;padding:5px 9px}
+#busca{gap:8px;flex:none}input{background:#080f10;border-color:#ffffff17;font-size:13px;min-height:46px;border-radius:10px;padding:0 13px}#busca button{border-radius:10px;padding:0 15px;min-height:46px;font-size:12px;color:#1b211d}
+.linha{gap:7px;padding:2px 0 5px;min-height:42px}.linha button{font-size:11px;min-height:36px;padding:0 13px;border-color:#ffffff16;background:#ffffff05}.linha button.ativo{background:#e8bd7620;color:var(--cor);border-color:#e8bd7666}
+#aviso{font-size:11px;line-height:1.5;min-height:17px;color:#d6bf98;letter-spacing:0}#lista{gap:6px}#lista .tira{border:1px solid #ffffff09;background:#ffffff03;border-radius:10px;padding:8px;gap:12px;min-height:75px}#lista .tira:hover{border-color:#e8bd7666;background:#e8bd760c}#lista img{width:94px;height:58px;object-fit:cover;border-radius:6px}#lista .tira span{font-size:12px;line-height:1.5;padding-right:24px;position:relative;-webkit-line-clamp:2}#lista .tira{position:relative}#lista .tira:after{content:'+';position:absolute;right:12px;top:25px;color:var(--cor);font-size:23px;font-weight:400}#lista small{font-size:10px;margin-top:4px;color:var(--fraco)}
+#parecidas .tira{width:130px;font-size:10px}#parecidas{min-height:0}#chave{font-size:10px;min-height:36px;padding:0;color:var(--fraco);text-align:left}button:focus-visible,input:focus-visible{outline:2px solid var(--cor);outline-offset:3px}
+body.show{height:100vh;height:100dvh}body.show main{border:0;margin:0;border-radius:0;background:transparent;overflow:visible}body.show .etiqueta,body.show .vazio,body.show .marca{display:none}body.show .barra{max-width:850px}body.show #tocando{font-size:22px}body.show #palco{width:75vw;max-width:900px;height:50vh;min-height:0;aspect-ratio:auto}body.show #barras{height:10vh;width:75vw}body.show .faixa small{font-size:10px}
+@media (orientation:landscape) and (max-height:650px){main{padding:16px 20px;gap:10px}aside{padding:16px 18px;gap:10px}h1{font-size:18px}.marca small{font-size:8px}.disco{width:34px;height:34px}header{min-height:36px}#palco{min-height:120px}#fila{height:78px;min-height:78px}#fila:empty{height:56px;min-height:56px}.barra{min-height:54px}#tocando{font-size:14px}.biblioteca strong{font-size:22px}.redondo{width:44px;height:44px}}
+@media (orientation:portrait){body{display:flex;flex-direction:column;height:auto;min-height:100vh;overflow:auto}main{margin:10px 10px 0;border-radius:18px 18px 0 0;overflow:visible;flex:none}aside{margin:0 10px 10px;border:1px solid var(--linha);border-top:0;border-radius:0 0 18px 18px;overflow:visible}#palco{height:45vw;min-height:170px;flex:none}body.show{overflow:hidden}body.show main{margin:0;flex:1}body.show #palco{width:88vw;height:49.5vw}body.show .barra{width:88vw}body.show #tocando{font-size:16px}}
+/* Stage lighting stays behind the unobstructed YouTube player. */
+body.show{background:#070912;isolation:isolate;--h:270}
+body.show #capa{z-index:-3;opacity:.18;filter:blur(40px)}
+body.show main{padding:20px 38px;gap:12px;justify-content:center}
+body.show #luzes{z-index:-2;pointer-events:none;background:radial-gradient(ellipse at 50% 58%,#55369a33,transparent 70%)}
+body.show #luzes:before,body.show #luzes:after{content:'';position:absolute;border-radius:50%;width:58vw;height:58vw;top:10%;filter:blur(30px);opacity:.24;animation:aurora 12s ease-in-out infinite alternate;animation-play-state:paused}
+body.show #luzes:before{left:-24%;background:radial-gradient(circle,hsl(var(--h),85%,58%),transparent 66%)}
+body.show #luzes:after{right:-24%;top:-30%;background:radial-gradient(circle,hsl(calc(var(--h) + 100),90%,58%),transparent 66%);animation-delay:-6s}
+body.show #luzes i{top:-15vh;left:calc(var(--n)*19% - 8%);width:25vw;height:115vh;filter:none;opacity:.28;background:linear-gradient(180deg,hsla(calc(var(--h) + var(--n)*38),95%,66%,.65),hsla(calc(var(--h) + var(--n)*38),95%,50%,.08) 70%,transparent);clip-path:polygon(46% 0,54% 0,100% 100%,0 100%);animation:balanco calc(7s + var(--n)*1.3s) ease-in-out infinite alternate;animation-delay:calc(var(--n)*-1.7s);animation-play-state:paused;will-change:transform}
+body.show #palco{width:70vw;max-width:880px;height:39.375vw;max-height:57vh;min-height:0;flex:none;border-radius:15px;border:1px solid #ffffff45;outline:0;box-shadow:0 0 0 7px #ffffff05,0 0 60px hsla(var(--h),80%,60%,.22),0 25px 70px #000b;animation:moldura 6s ease-in-out infinite alternate;animation-play-state:paused}
+body.show #barras{height:9vh;min-height:32px;width:70vw;max-width:880px;gap:4px;flex:none;align-items:flex-end;margin-top:2px;position:relative;opacity:.8}
+body.show #barras:after{content:'';position:absolute;bottom:-5px;height:1px;left:0;right:0;background:linear-gradient(90deg,transparent,#ffffff55,transparent)}
+body.show #barras i{border-radius:3px 3px 0 0;transform:scaleY(.07);background:linear-gradient(0deg,hsl(calc(var(--h) + 70),90%,55%),hsl(var(--h),90%,70%));box-shadow:0 0 8px hsla(var(--h),80%,65%,.2);animation:espectro var(--t) ease-in-out infinite alternate;animation-delay:var(--d);animation-play-state:paused;will-change:transform}
+body.show .barra{width:70vw;max-width:880px;background:#0c1020b3;border:1px solid #ffffff18;border-radius:16px;padding:12px 16px;min-height:72px;flex:none}
+body.show .faixa small{color:#d9c2ff;font-size:9px;letter-spacing:.22em}body.show #tocando{font-size:17px;line-height:1.4}body.show #pausa{background:#efe6ff;color:#171123;box-shadow:0 0 22px #b68cff33}body.show .redondo{width:44px;height:44px}
+body.show header{top:12px;right:16px;z-index:3}body.show #modo{font-size:10px;min-height:34px;color:#e8defa;border-color:#ffffff25;background:#0c102099}
+#show-status{display:none}body.show #show-status{display:flex;align-items:center;gap:8px;position:fixed;top:20px;left:26px;color:#c9bce2;font-size:9px;letter-spacing:.23em;text-transform:uppercase}#show-status:before{content:'';width:5px;height:5px;border-radius:50%;background:#a68fcb;box-shadow:0 0 10px #b995ff}body.show.toca #show-status:before{background:#b4f5dd;box-shadow:0 0 12px #82ffc4}
+body.show.toca #luzes i,body.show.toca #luzes:before,body.show.toca #luzes:after,body.show.toca #palco,body.show.toca #barras i{animation-play-state:running}
+@keyframes balanco{0%{transform:rotate(-26deg) translateX(-3vw)}100%{transform:rotate(24deg) translateX(3vw)}}
+@keyframes aurora{from{transform:translateY(-5%) scale(.85)}to{transform:translateY(12%) scale(1.12)}}
+@keyframes moldura{from{box-shadow:0 0 0 7px #ffffff05,0 0 45px hsla(var(--h),80%,60%,.18),0 25px 70px #000b}to{box-shadow:0 0 0 7px #ffffff08,0 0 75px hsla(calc(var(--h) + 60),85%,60%,.32),0 25px 70px #000b}}
+@keyframes espectro{0%{transform:scaleY(.12)}35%{transform:scaleY(var(--a))}70%{transform:scaleY(.27)}100%{transform:scaleY(var(--b))}}
+@media (orientation:landscape) and (max-height:540px){body.show main{gap:8px;padding:18px}body.show #palco{max-height:52vh;width:65vw}body.show .barra{padding:8px 12px;min-height:58px}body.show #tocando{font-size:14px}body.show #barras{height:8vh}}
+@media (orientation:portrait){body.show #palco{width:88vw;height:49.5vw;max-height:50vh}body.show .barra,body.show #barras{width:88vw}body.show #tocando{font-size:14px}}
+@media (prefers-reduced-motion:reduce){body.show #luzes:before,body.show #luzes:after,body.show #palco,body.show #barras i{animation:none!important}body.show #barras i{transform:scaleY(.18)}}
 </style>
 </head>
 <body>
 <div id="capa"></div>
 <div id="luzes"></div>
+<div id="show-status" aria-hidden="true">Sua casa · Seu palco</div>
 <main>
-  <header><h1>Jukebox</h1><button id="modo">Modo show</button></header>
-  <div id="palco"><div id="player"></div></div>
+  <header><div class="marca"><span class="disco" aria-hidden="true"></span><div><small>Selecione. Toque. Curta.</small><h1>Jukebox</h1></div></div><button id="modo">Modo show ↗</button></header>
+  <div class="etiqueta">No seu ritmo <span id="relogio"></span></div>
+  <div id="palco"><div class="vazio" id="vazio"><span class="disco"></span><strong>A casa tem trilha sonora.</strong><small>Escolha uma música para começar.</small></div><div id="player"></div></div>
   <div id="barras" aria-hidden="true"></div>
   <div class="barra">
-    <div id="tocando">Escolha a primeira música</div>
+    <div class="faixa"><small>Tocando agora</small><div id="tocando" aria-live="polite">Escolha a primeira música</div></div>
     <button id="pausa" class="redondo" aria-label="Tocar ou pausar"><svg viewBox="0 0 24 24"><path d="M3 5l10 7-10 7zM15 5h2.5v14H15zM19.5 5H22v14h-2.5z"/></svg></button>
     <button id="pular" class="redondo" aria-label="Próxima música"><svg viewBox="0 0 24 24"><path d="M5 5l10 7-10 7zM17 5h3v14h-3z"/></svg></button>
   </div>
-  <h2>A seguir</h2>
+  <h2>Sua fila <span id="contagem">· 0 músicas</span></h2>
   <div id="fila"></div>
 </main>
 <aside>
-  <form id="busca"><input id="q" placeholder="Buscar música ou artista" autocomplete="off"><button>Buscar</button></form>
+  <div class="biblioteca"><strong>O que vamos ouvir?</strong><span>JUKEBOX · BR</span></div>
+  <form id="busca"><input id="q" aria-label="Buscar música ou artista" placeholder="Música, artista ou banda…" autocomplete="off"><button>Buscar</button></form>
+  <h2>Escolha o clima</h2>
   <div id="climas" class="linha"></div>
   <h2>A partir da música atual</h2>
   <div id="fio" class="linha"></div>
@@ -115,6 +169,7 @@ function tira(m,acao,pai){
   c.src='https://i.ytimg.com/vi/'+m.id+'/mqdefault.jpg';c.alt='';t.textContent=m.titulo;n.textContent=m.canal||'';t.append(n);b.append(c,t);
 }
 function desenharFila(){
+  $('contagem').textContent='· '+fila.length+(fila.length===1?' música':' músicas');
   $('fila').replaceChildren();
   fila.forEach((m,i)=>tira(m,()=>{fila.splice(i,1);desenharFila();$('aviso').textContent='Removida da fila'},$('fila')));
   gravar('fila',fila);
@@ -126,7 +181,7 @@ async function proxima(){
   desenharFila();desenharParecidas();
   if(!atual){player.stopVideo();$('tocando').textContent='Escolha mais uma música';return}
   tocadas.push(atual.id);if(tocadas.length>50)tocadas.shift();
-  player.loadVideoById(atual.id);$('tocando').textContent=atual.titulo;
+  $('vazio').style.display='none';player.loadVideoById(atual.id);$('tocando').textContent=atual.titulo;
   $('capa').style.backgroundImage='url(https://i.ytimg.com/vi/'+atual.id+'/hqdefault.jpg)';
   document.body.style.setProperty('--h',[...atual.id].reduce((t,c)=>t+c.charCodeAt(0),0)*37%360);
 }
@@ -192,7 +247,7 @@ async function recomendar(base){
 const climas={'Churrasco':'pagode e samba ao vivo','Sofrência':'sertanejo sofrência sucessos','Anos 80':'anos 80 sucessos clipe oficial','Pra cantar junto':'karaoke sucessos brasileiros','Fim de noite':'mpb acústico calmo'};
 function desenharClimas(lista){
   $('climas').replaceChildren();
-  Object.entries(lista).forEach(([n,t])=>botao(n,()=>buscar(t),$('climas')));
+  Object.entries(lista).forEach(([n,t])=>{let b=botao(n,()=>{Array.from($('climas').children).forEach(c=>{c.classList.remove('ativo');c.setAttribute('aria-pressed','false')});b.classList.add('ativo');b.setAttribute('aria-pressed','true');buscar(t)},$('climas'));b.setAttribute('aria-pressed','false')});
 }
 Object.entries({'Ao vivo':'ao vivo','Acústico':'acústico','Lado B':'lado b músicas menos conhecidas','Covers':'cover','Mesma época':'sucessos da mesma época'}).forEach(([n,extra])=>botao(n,()=>{
   if(!atual){$('aviso').textContent='Toque uma música primeiro';return}
@@ -229,8 +284,8 @@ $('chave').onclick=()=>{
   desenharClimas(cfg.climas&&Object.keys(cfg.climas).length?cfg.climas:climas);
   emAlta();
 })();
-for(let n=0;n<4;n++){const f=document.createElement('i');f.style.setProperty('--n',n);$('luzes').append(f)}
-for(let n=0;n<28;n++){const f=document.createElement('i');f.style.setProperty('--t',(.28+Math.random()*.4)+'s');f.style.setProperty('--a',.35+Math.random()*.65);$('barras').append(f)}
+for(let n=0;n<6;n++){const f=document.createElement('i');f.style.setProperty('--n',n);$('luzes').append(f)}
+for(let n=0;n<40;n++){const f=document.createElement('i');f.style.setProperty('--t',(.65+Math.random()*.8)+'s');f.style.setProperty('--a',.35+Math.random()*.65);f.style.setProperty('--b',.2+Math.random()*.65);f.style.setProperty('--d',(-Math.random()*2)+'s');$('barras').append(f)}
 window.onYouTubeIframeAPIReady=()=>{
   player=new YT.Player('player',{width:'100%',height:'100%',playerVars:{playsinline:1,rel:0},events:{
     onReady:()=>{pronto=true;desenharFila()},
@@ -243,6 +298,8 @@ window.onYouTubeIframeAPIReady=()=>{
     onError:()=>{$('aviso').textContent='Esse vídeo não pode tocar aqui. Pulando.';proxima()}
   }});
 };
+function atualizarRelogio(){const d=new Date();$('relogio').textContent=('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)}
+atualizarRelogio();setInterval(atualizarRelogio,30000);desenharFila();
 </script>
 <script src="https://www.youtube.com/iframe_api"></script>
 </body>
