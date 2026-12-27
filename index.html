@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Jukebox</title>
+<link href="https://fonts.googleapis.com/css2?family=Shrikhand&family=Barlow+Semi+Condensed:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--fundo:#123c3a;--painel:#0c2b2a;--creme:#fff3d6;--vermelho:#d7263d;--ambar:#ffb000}
+*{box-sizing:border-box;margin:0}
+body{background:var(--fundo);color:var(--creme);font:500 18px "Barlow Semi Condensed",sans-serif;height:100dvh;display:grid;grid-template-columns:3fr 2fr}
+main,aside{padding:16px;min-height:0;display:flex;flex-direction:column;gap:12px}
+aside{background:var(--painel);overflow:auto}
+h1{font:44px Shrikhand,serif;color:var(--ambar)}
+h2{font-size:20px;color:var(--ambar)}
+#palco{flex:1;min-height:200px;background:#000;border:6px solid var(--ambar);border-radius:120px 120px 8px 8px;padding:36px 6px 6px}
+#palco iframe{width:100%;height:100%;border:0}
+button,input{font:700 18px "Barlow Semi Condensed",sans-serif;border:0;border-radius:6px;padding:12px 16px}
+button{background:var(--vermelho);color:#fff;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--ambar)}
+.linha{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+input{flex:1;min-width:0;background:var(--creme);color:#222}
+.tira{display:flex;width:100%;flex:none;text-align:left;background:var(--creme);color:#222;padding:0;overflow:hidden}
+.tira b{background:var(--vermelho);color:#fff;padding:12px;min-width:52px;text-align:center}
+.tira span{padding:12px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#aviso{min-height:22px}
+body.show{grid-template-columns:1fr}
+body.show aside,body.show h1{display:none}
+@media (orientation:portrait){body{grid-template-columns:1fr;grid-template-rows:auto 1fr}#palco{flex:none;height:42vh}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Jukebox</h1>
+  <div id="palco"><div id="player"></div></div>
+  <h2 id="tocando">Escolha a primeira música</h2>
+  <div class="linha">
+    <button id="pausa">Tocar / pausar</button>
+    <button id="pular">Pular</button>
+    <button id="modo">Modo show</button>
+  </div>
+  <div id="fila" class="linha"></div>
+</main>
+<aside>
+  <form id="busca" class="linha"><input id="q" placeholder="Digite a música ou o artista"><button>Buscar</button></form>
+  <h2>Qual é o clima?</h2>
+  <div id="climas" class="linha"></div>
+  <h2>Puxar o fio desta música</h2>
+  <div id="fio" class="linha"></div>
+  <div id="aviso" role="status"></div>
+  <div id="lista" class="linha"></div>
+  <button id="chave">Configurar chave do YouTube</button>
+</aside>
+<script>
+const $=id=>document.getElementById(id);
+const ler=(k,p)=>{try{return JSON.parse(localStorage.getItem(k))??p}catch{return p}};
+const gravar=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+let fila=ler('fila',[]),atual=null,player,pronto=false;
+
+function botao(texto,acao,pai){const b=document.createElement('button');b.type='button';b.textContent=texto;b.onclick=acao;pai.append(b);return b}
+function tira(codigo,titulo,acao,pai){
+  const b=botao('',acao,pai);b.className='tira';
+  const c=document.createElement('b'),t=document.createElement('span');
+  c.textContent=codigo;t.textContent=titulo;b.append(c,t);
+}
+function desenharFila(){
+  $('fila').replaceChildren();
+  fila.forEach((m,i)=>tira(i+1,m.titulo,()=>{fila.splice(i,1);desenharFila();$('aviso').textContent='Removida da fila'},$('fila')));
+  gravar('fila',fila);
+}
+function proxima(){
+  if(!pronto)return;
+  atual=fila.shift()||null;desenharFila();
+  if(atual){player.loadVideoById(atual.id);$('tocando').textContent=atual.titulo}
+  else{player.stopVideo();$('tocando').textContent='A fila acabou. Escolha mais uma'}
+}
+function adicionar(m){
+  fila.push(m);desenharFila();$('aviso').textContent='Na fila: '+m.titulo;
+  if(!atual)proxima();
+}
+function mostrar(itens){
+  $('lista').replaceChildren();
+  itens.forEach((m,i)=>tira('ABC'[Math.floor(i/4)]+(i%4+1),m.titulo,()=>adicionar(m),$('lista')));
+}
+async function emAlta(){
+  const chave=ler('chave','');
+  if(!chave){$('aviso').textContent='Toque em "Configurar chave do YouTube" para as músicas aparecerem.';return}
+  const p=new URLSearchParams({part:'snippet,status',chart:'mostPopular',videoCategoryId:10,regionCode:'BR',maxResults:12,key:chave});
+  try{
+    const r=await fetch('https://www.googleapis.com/youtube/v3/videos?'+p),d=await r.json();
+    if(!r.ok)throw Error();
+    if($('lista').children.length)return;
+    mostrar(d.items.filter(v=>v.status.embeddable).map(v=>({id:v.id,titulo:v.snippet.title,canal:v.snippet.channelTitle})));
+    $('aviso').textContent='Em alta agora. Toque para colocar na fila';
+  }catch{$('aviso').textContent='Não deu para carregar as músicas em alta. Confira a chave e a internet.'}
+}
+async function buscar(termo){
+  const chave=ler('chave','');
+  if(!chave){$('aviso').textContent='Configure a chave do YouTube para buscar.';return}
+  $('aviso').textContent='Buscando…';$('lista').replaceChildren();
+  const cache=ler('cache',{});let itens=cache[termo];
+  if(!itens){
+    const p=new URLSearchParams({part:'snippet',type:'video',videoEmbeddable:'true',videoSyndicated:'true',safeSearch:'moderate',maxResults:12,q:termo,key:chave});
+    try{
+      const r=await fetch('https://www.googleapis.com/youtube/v3/search?'+p),d=await r.json();
+      if(!r.ok)throw Error(d.error?.message);
+      const txt=s=>new DOMParser().parseFromString(s,'text/html').body.textContent;
+      itens=d.items.map(v=>({id:v.id.videoId,titulo:txt(v.snippet.title),canal:txt(v.snippet.channelTitle)}));
+      cache[termo]=itens;
+      gravar('cache',Object.fromEntries(Object.entries(cache).slice(-40)));
+    }catch(e){$('aviso').textContent='A busca falhou. Confira a chave, a internet ou o limite diário. '+(e.message||'');return}
+  }
+  $('aviso').textContent=itens.length?'Toque para colocar na fila':'Nada encontrado. Tente outro nome.';
+  mostrar(itens);
+}
+
+const climas={'Churrasco':'pagode e samba ao vivo','Sofrência':'sertanejo sofrência sucessos','Anos 80':'anos 80 sucessos clipe oficial','Pra cantar junto':'karaoke sucessos brasileiros','Fim de noite':'mpb acústico calmo'};
+Object.entries(climas).forEach(([n,t])=>botao(n,()=>buscar(t),$('climas')));
+botao('Me surpreenda',()=>{const s=['city pop japonês','samba rock anos 70','forró pé de serra','cumbia clássica','soul brasileiro anos 70','rock nacional lado b'];buscar(s[Math.random()*s.length|0])},$('climas'));
+
+Object.entries({'Ao vivo':'ao vivo','Acústico':'acústico','Lado B':'lado b músicas menos conhecidas','Covers':'cover','Mesma época':'sucessos da mesma época'}).forEach(([n,extra])=>botao(n,()=>{
+  if(!atual){$('aviso').textContent='Toque uma música primeiro';return}
+  const partes=atual.titulo.split(' - ');
+  const artista=partes.length>1?partes[0]:(atual.canal||atual.titulo);
+  const base=(n==='Covers'||n==='Mesma época')?atual.titulo:artista;
+  buscar(base+' '+extra);
+},$('fio')));
+
+$('busca').onsubmit=e=>{
+  e.preventDefault();const t=$('q').value.trim();if(!t)return;
+  buscar(t);
+  $('q').value='';
+};
+$('pular').onclick=proxima;
+$('pausa').onclick=()=>{if(!pronto)return;if(!atual)return proxima();player.getPlayerState()===1?player.pauseVideo():player.playVideo()};
+$('modo').onclick=()=>{
+  const show=document.body.classList.toggle('show');
+  $('modo').textContent=show?'Voltar aos controles':'Modo show';
+  if(show)document.documentElement.requestFullscreen?.().catch(()=>{});else if(document.fullscreenElement)document.exitFullscreen();
+};
+$('chave').onclick=()=>{
+  if($('campoChave'))return;
+  const i=document.createElement('input');i.id='campoChave';i.placeholder='Cole a chave da API';i.value=ler('chave','');
+  $('chave').before(i);
+  i.onchange=()=>{gravar('chave',i.value.trim());i.remove();$('aviso').textContent='Chave salva neste tablet';$('lista').replaceChildren();emAlta()};
+};
+
+emAlta();
+window.onYouTubeIframeAPIReady=()=>{
+  player=new YT.Player('player',{width:'100%',height:'100%',playerVars:{playsinline:1,rel:0},events:{
+    onReady:()=>{pronto=true;desenharFila()},
+    onStateChange:e=>{
+      if(e.data===0)proxima();
+      if(e.data===1&&atual){const d=player.getVideoData();if(d.title){atual.titulo=d.title;atual.canal=d.author;$('tocando').textContent=d.title}}
+    },
+    onError:()=>{$('aviso').textContent='Esse vídeo não pode tocar aqui. Pulando.';proxima()}
+  }});
+};
+</script>
+<script src="https://www.youtube.com/iframe_api"></script>
+</body>
+</html>
